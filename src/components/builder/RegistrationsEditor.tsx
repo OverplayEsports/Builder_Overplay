@@ -27,8 +27,22 @@ import {
 import { supabase } from "../../lib/supabase";
 import {
   TournamentRegistrationData,
+  CustomQuestionAnswer,
   OVERWATCH_RANKS,
 } from "../../types/tournament";
+
+function parseCustomAnswersFromNotes(adminNotes?: string): CustomQuestionAnswer[] {
+  if (!adminNotes || !adminNotes.trim().startsWith("{")) return [];
+  try {
+    const parsed = JSON.parse(adminNotes);
+    if (parsed && Array.isArray(parsed.customAnswers)) {
+      return parsed.customAnswers;
+    }
+  } catch {
+    return [];
+  }
+  return [];
+}
 
 export type TabFilter = "all" | "captain" | "approved" | "pending" | "rejected";
 
@@ -88,6 +102,7 @@ export function RegistrationsEditor() {
           draftName: row.draft_name || "",
           favoriteHero: row.favorite_hero || "",
           careerFileUrls: Array.isArray(row.career_file_urls) ? row.career_file_urls : [],
+          customAnswers: parseCustomAnswersFromNotes(row.admin_notes),
           status: row.status || "pending",
           adminNotes: row.admin_notes || "",
           createdAt: row.created_at || new Date().toISOString(),
@@ -752,6 +767,55 @@ ON public.tournament_registrations FOR DELETE USING (true);
                     </div>
 
                   </div>
+
+                  {/* Respuestas a Requisitos Adicionales */}
+                  {reg.customAnswers && reg.customAnswers.length > 0 && (
+                    <div className="mt-3.5 rounded-xl border border-amber-500/20 bg-amber-500/[0.04] p-3 space-y-2">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-amber-300 block">
+                        Requisitos Adicionales ({reg.customAnswers.length})
+                      </span>
+                      {reg.customAnswers.map((ans, idx) => (
+                        <div
+                          key={`${ans.questionId}-${idx}`}
+                          className="border-t border-white/5 pt-2 first:border-t-0 first:pt-0 text-xs"
+                        >
+                          <div className="font-semibold text-white/85">{ans.label}</div>
+                          {ans.value && (
+                            <div className="mt-0.5 text-white/70 whitespace-pre-line">{ans.value}</div>
+                          )}
+                          {ans.roles && ans.roles.length > 0 && (
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              {ans.roles.map((r) => (
+                                <span
+                                  key={r}
+                                  className="rounded border border-blue-500/30 bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-bold text-blue-200"
+                                >
+                                  {r}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          {ans.rank && (
+                            <div className="mt-1 inline-flex items-center gap-1 rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+                              <span>Rango: {ans.rank}</span>
+                            </div>
+                          )}
+                          {ans.ranksByRole && Object.keys(ans.ranksByRole).length > 0 && (
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              {Object.entries(ans.ranksByRole).map(([rName, rVal]) => (
+                                <span
+                                  key={rName}
+                                  className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200"
+                                >
+                                  {rName}: {rVal}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Archivos / Capturas en R2 */}
                   {reg.careerFileUrls.length > 0 && (

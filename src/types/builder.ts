@@ -163,6 +163,7 @@ export type BuilderSectionKey =
   | "ticker"
   | "cta"
   | "registrations"
+  | "tournament-form"
   | "email-template";
 
 export type UserRole = "superadmin" | "editor";
@@ -260,6 +261,7 @@ export type BuilderTab =
   | "ticker"
   | "cta"
   | "registrations"
+  | "tournament-form"
   | "email-template"
   | "users"
   | "code";

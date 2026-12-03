@@ -725,6 +725,12 @@ export const BUILDER_SECTIONS_LIST: {
     tag: "Inscripciones",
   },
   {
+    id: "tournament-form",
+    title: "Formulario del Torneo",
+    description: "Edición de preguntas del formulario y creación de nuevos requisitos con Roles y Rangos.",
+    tag: "Formulario",
+  },
+  {
     id: "email-template",
     title: "Plantilla de Correo",
     description: "Personalización y vista previa de correos de confirmación.",
@@ -752,6 +758,7 @@ export const INITIAL_BUILDER_USERS: BuilderUser[] = [
       "ticker",
       "cta",
       "registrations",
+      "tournament-form",
       "email-template",
     ],
     createdAt: new Date().toISOString(),

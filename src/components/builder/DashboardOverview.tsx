@@ -16,6 +16,7 @@ import {
   Clock,
   Mail,
   Video,
+  ClipboardList,
 } from "lucide-react";
 import { useBuilder } from "../../context/BuilderContext";
 import { Button } from "../ui/Button";
@@ -163,6 +164,19 @@ export function DashboardOverview({
       onAction: () => setActiveTab("registrations"),
       color: "from-amber-500/20 to-orange-500/10",
       accentBorder: "border-amber-500/40",
+      highlight: true,
+    },
+    {
+      id: "tournament-form",
+      title: "Formulario del Torneo",
+      tag: "CMS Completo",
+      icon: ClipboardList,
+      status: "Preguntas & Requisitos",
+      description: "Edita las preguntas del formulario o agrega nuevos requisitos con opciones de Tanque, DPS, Support y Rangos.",
+      actionLabel: "Abrir Editor",
+      onAction: () => setActiveTab("tournament-form"),
+      color: "from-orange-500/20 to-violet-500/10",
+      accentBorder: "border-orange-500/40",
       highlight: true,
     },
     {

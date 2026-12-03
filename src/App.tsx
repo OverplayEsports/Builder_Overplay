@@ -12,6 +12,7 @@ import { HomeClipsEditor } from "./components/builder/HomeClipsEditor";
 import { TickerEditor } from "./components/builder/TickerEditor";
 import { CtaEditor } from "./components/builder/CtaEditor";
 import { RegistrationsEditor } from "./components/builder/RegistrationsEditor";
+import { TournamentFormEditor } from "./components/builder/TournamentFormEditor";
 import { EmailTemplateEditor } from "./components/builder/EmailTemplateEditor";
 import { UsersManagementEditor } from "./components/builder/UsersManagementEditor";
 import { AuthGate } from "./components/auth/AuthGate";
@@ -65,6 +66,9 @@ function MainBuilderContent() {
         {activeTab === "ticker" && hasPermission("ticker") && <TickerEditor />}
         {activeTab === "cta" && hasPermission("cta") && <CtaEditor />}
         {activeTab === "registrations" && hasPermission("registrations") && <RegistrationsEditor />}
+        {activeTab === "tournament-form" && hasPermission("tournament-form") && (
+          <TournamentFormEditor />
+        )}
         {activeTab === "email-template" && hasPermission("email-template") && <EmailTemplateEditor />}
         {activeTab === "users" && isSuperAdmin && <UsersManagementEditor />}
       </main>
