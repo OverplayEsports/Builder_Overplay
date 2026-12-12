@@ -135,19 +135,35 @@ CREATE TABLE IF NOT EXISTS public.builder_users (
   approved_at TIMESTAMPTZ
 );
 
--- 2. Habilitar RLS y políticas de acceso
+-- 2. Habilitar RLS y políticas seguras (requiere ejecutar supabase/security_rls_migration.sql)
 ALTER TABLE public.builder_users ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Allow anonymous read builder_users" ON public.builder_users;
-CREATE POLICY "Allow anonymous read builder_users"
-  ON public.builder_users FOR SELECT
-  USING (true);
-
 DROP POLICY IF EXISTS "Allow anonymous write builder_users" ON public.builder_users;
-CREATE POLICY "Allow anonymous write builder_users"
-  ON public.builder_users FOR ALL
-  USING (true)
-  WITH CHECK (true);
+
+CREATE POLICY "builder_users_select_own_or_admin"
+  ON public.builder_users FOR SELECT TO authenticated
+  USING (
+    lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    OR public.is_builder_superadmin()
+  );
+
+CREATE POLICY "builder_users_insert_pending_self"
+  ON public.builder_users FOR INSERT TO authenticated
+  WITH CHECK (
+    lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    AND role = 'editor'
+    AND status = 'pending'
+  );
+
+CREATE POLICY "builder_users_superadmin_update"
+  ON public.builder_users FOR UPDATE TO authenticated
+  USING (public.is_builder_superadmin())
+  WITH CHECK (public.is_builder_superadmin());
+
+CREATE POLICY "builder_users_superadmin_delete"
+  ON public.builder_users FOR DELETE TO authenticated
+  USING (public.is_builder_superadmin());
 
 -- 3. Insertar cuenta de Superadministrador Pamache
 INSERT INTO public.builder_users (id, email, username, role, status, allowed_sections, created_at, updated_at, approved_at)

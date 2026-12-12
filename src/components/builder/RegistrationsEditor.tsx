@@ -306,20 +306,20 @@ CREATE TABLE IF NOT EXISTS public.tournament_registrations (
 -- Si la tabla ya existe y necesitas agregar la columna email:
 ALTER TABLE public.tournament_registrations ADD COLUMN IF NOT EXISTS email TEXT DEFAULT '';
 
--- 2. Habilitar RLS (Row Level Security) y Políticas de Acceso
+-- 2. Habilitar RLS (Row Level Security) y Políticas Seguras
 ALTER TABLE public.tournament_registrations ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Allow public insert tournament_registrations"
-ON public.tournament_registrations FOR INSERT WITH CHECK (true);
+CREATE POLICY "registrations_public_insert"
+ON public.tournament_registrations FOR INSERT TO anon, authenticated WITH CHECK (true);
 
-CREATE POLICY "Allow public read tournament_registrations"
-ON public.tournament_registrations FOR SELECT USING (true);
+CREATE POLICY "registrations_staff_select"
+ON public.tournament_registrations FOR SELECT TO authenticated USING (public.is_approved_builder_user());
 
-CREATE POLICY "Allow public update tournament_registrations"
-ON public.tournament_registrations FOR UPDATE USING (true);
+CREATE POLICY "registrations_staff_update"
+ON public.tournament_registrations FOR UPDATE TO authenticated USING (public.is_approved_builder_user()) WITH CHECK (public.is_approved_builder_user());
 
-CREATE POLICY "Allow public delete tournament_registrations"
-ON public.tournament_registrations FOR DELETE USING (true);
+CREATE POLICY "registrations_staff_delete"
+ON public.tournament_registrations FOR DELETE TO authenticated USING (public.is_approved_builder_user());
 `;
 
   return (

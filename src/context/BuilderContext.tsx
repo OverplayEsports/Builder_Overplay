@@ -195,13 +195,21 @@ interface BuilderContextType {
   // Site Info operations
   updateSiteInfo: (updates: Partial<SiteInfo>) => void;
   updateTickerItems: (items: string[]) => void;
-  // Auth & RBAC operations
+  // Auth & RBAC operations (Supabase Auth)
   currentUser: BuilderUser | null;
+  isAuthLoading: boolean;
   usersList: BuilderUser[];
   pendingUsersCount: number;
   isSuperAdmin: boolean;
-  loginWithEmail: (email: string) => Promise<{ success: boolean; status: UserStatus; message?: string }>;
-  logout: () => void;
+  loginWithPassword: (
+    email: string,
+    password: string
+  ) => Promise<{ success: boolean; status?: UserStatus; message?: string }>;
+  registerWithPassword: (
+    email: string,
+    password: string
+  ) => Promise<{ success: boolean; status?: UserStatus; message?: string }>;
+  logout: () => Promise<void>;
   saveUsername: (username: string) => Promise<boolean>;
   approveUser: (userId: string, allowedSections: BuilderSectionKey[]) => Promise<void>;
   rejectUser: (userId: string) => Promise<void>;
@@ -309,27 +317,9 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
     return INITIAL_BUILDER_USERS;
   });
 
-  // Current logged in user state
-  const [currentUser, setCurrentUser] = useState<BuilderUser | null>(() => {
-    try {
-      const savedEmail = localStorage.getItem(AUTH_EMAIL_STORAGE_KEY);
-      if (savedEmail) {
-        const clean = savedEmail.trim().toLowerCase();
-        if (clean === SUPER_ADMIN_EMAIL.toLowerCase()) {
-          return INITIAL_BUILDER_USERS[0];
-        }
-        const savedUsers = localStorage.getItem(USERS_STORAGE_KEY);
-        if (savedUsers) {
-          const list: BuilderUser[] = JSON.parse(savedUsers);
-          const found = list.find((u) => u.email.toLowerCase() === clean);
-          if (found) return found;
-        }
-      }
-    } catch (e) {
-      console.error("Error loading current user from localStorage", e);
-    }
-    return null;
-  });
+  // Current logged in user state (exclusivamente respaldado por sesión de Supabase Auth)
+  const [currentUser, setCurrentUser] = useState<BuilderUser | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
 
   // Sync users list to localStorage
   useEffect(() => {
@@ -437,8 +427,100 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  // Resuelve el perfil en builder_users a partir de una sesión autenticada de Supabase Auth
+  const resolveAuthenticatedUser = async (authEmail: string): Promise<BuilderUser> => {
+    const cleanEmail = authEmail.trim().toLowerCase();
+
+    const { data: existingRow } = await supabase
+      .from("builder_users")
+      .select("*")
+      .eq("email", cleanEmail)
+      .maybeSingle();
+
+    if (existingRow) {
+      return {
+        id: existingRow.id,
+        email: existingRow.email,
+        username: existingRow.username || "",
+        role: (existingRow.role || "editor") as UserRole,
+        status: (existingRow.status || "pending") as UserStatus,
+        allowedSections: Array.isArray(existingRow.allowed_sections)
+          ? (existingRow.allowed_sections as BuilderSectionKey[])
+          : [],
+        createdAt: existingRow.created_at || new Date().toISOString(),
+        updatedAt: existingRow.updated_at || new Date().toISOString(),
+        approvedAt: existingRow.approved_at || undefined,
+      };
+    }
+
+    if (cleanEmail === SUPER_ADMIN_EMAIL.toLowerCase()) {
+      const superUser = INITIAL_BUILDER_USERS[0];
+      await persistUserToSupabase(superUser);
+      return superUser;
+    }
+
+    const newUser: BuilderUser = {
+      id: `user-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      email: cleanEmail,
+      username: "",
+      role: "editor",
+      status: "pending",
+      allowedSections: [],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    await persistUserToSupabase(newUser);
+    return newUser;
+  };
+
+  // Escuchar sesión real de Supabase Auth
   useEffect(() => {
-    syncUsersWithSupabase();
+    let alive = true;
+
+    const initSession = async () => {
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!alive) return;
+        if (session?.user?.email) {
+          const profile = await resolveAuthenticatedUser(session.user.email);
+          if (!alive) return;
+          setCurrentUser(profile);
+          await syncUsersWithSupabase();
+        } else {
+          localStorage.removeItem(AUTH_EMAIL_STORAGE_KEY);
+          setCurrentUser(null);
+        }
+      } catch (err) {
+        console.warn("[Builder Auth] Error verificando sesión de Supabase:", err);
+      } finally {
+        if (alive) setIsAuthLoading(false);
+      }
+    };
+
+    initSession();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (!alive) return;
+      if (session?.user?.email) {
+        const profile = await resolveAuthenticatedUser(session.user.email);
+        if (!alive) return;
+        setCurrentUser(profile);
+        await syncUsersWithSupabase();
+      } else {
+        localStorage.removeItem(AUTH_EMAIL_STORAGE_KEY);
+        setCurrentUser(null);
+      }
+      setIsAuthLoading(false);
+    });
+
+    return () => {
+      alive = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   // Polling for pending users so approval happens in real time without refreshing
@@ -452,54 +534,92 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(interval);
   }, [currentUser]);
 
-  const loginWithEmail = async (email: string) => {
+  const loginWithPassword = async (email: string, password: string) => {
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes("@")) {
       return {
         success: false,
-        status: "rejected" as UserStatus,
         message: "Por favor, introduce un correo electrónico válido.",
       };
     }
-
-    // Check if Superadmin
-    if (cleanEmail === SUPER_ADMIN_EMAIL.toLowerCase()) {
-      const superUser = INITIAL_BUILDER_USERS[0];
-      setCurrentUser(superUser);
-      localStorage.setItem(AUTH_EMAIL_STORAGE_KEY, cleanEmail);
-      return { success: true, status: "approved" as UserStatus };
+    if (!password || password.length < 6) {
+      return {
+        success: false,
+        message: "Introduce tu contraseña (mínimo 6 caracteres).",
+      };
     }
 
-    // Check in users list
-    const existing = usersList.find((u) => u.email.toLowerCase() === cleanEmail);
-    if (existing) {
-      setCurrentUser(existing);
-      localStorage.setItem(AUTH_EMAIL_STORAGE_KEY, cleanEmail);
-      return { success: true, status: existing.status };
-    }
-
-    // Register new pending user
-    const newUser: BuilderUser = {
-      id: `user-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: cleanEmail,
-      username: "",
-      role: "editor",
-      status: "pending",
-      allowedSections: [],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
+      password,
+    });
 
-    const nextList = [...usersList, newUser];
-    setUsersList(nextList);
-    setCurrentUser(newUser);
-    localStorage.setItem(AUTH_EMAIL_STORAGE_KEY, cleanEmail);
-    await saveUsersToRemote(nextList);
+    if (error) {
+      return {
+        success: false,
+        message:
+          error.message === "Invalid login credentials"
+            ? "Correo o contraseña incorrectos."
+            : error.message === "Email not confirmed"
+            ? "Debes confirmar tu correo electrónico antes de iniciar sesión."
+            : error.message,
+      };
+    }
 
-    return { success: true, status: "pending" as UserStatus };
+    if (data.user?.email) {
+      const profile = await resolveAuthenticatedUser(data.user.email);
+      setCurrentUser(profile);
+      await syncUsersWithSupabase();
+      return { success: true, status: profile.status };
+    }
+
+    return { success: false, message: "No se pudo iniciar sesión." };
   };
 
-  const logout = () => {
+  const registerWithPassword = async (email: string, password: string) => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes("@")) {
+      return {
+        success: false,
+        message: "Por favor, introduce un correo electrónico válido.",
+      };
+    }
+    if (!password || password.length < 8) {
+      return {
+        success: false,
+        message: "La contraseña debe tener al menos 8 caracteres.",
+      };
+    }
+
+    const { data, error } = await supabase.auth.signUp({
+      email: cleanEmail,
+      password,
+    });
+
+    if (error) {
+      return {
+        success: false,
+        message: error.message,
+      };
+    }
+
+    if (data.session?.user?.email) {
+      const profile = await resolveAuthenticatedUser(data.session.user.email);
+      setCurrentUser(profile);
+      await syncUsersWithSupabase();
+      return { success: true, status: profile.status };
+    }
+
+    return {
+      success: true,
+      status: "pending" as UserStatus,
+      message:
+        "Cuenta creada. Revisa tu correo para confirmar tu cuenta y luego inicia sesión.",
+    };
+  };
+
+  const logout = async () => {
+    await supabase.auth.signOut();
     localStorage.removeItem(AUTH_EMAIL_STORAGE_KEY);
     setCurrentUser(null);
     setActiveTab("dashboard");
@@ -1881,10 +2001,12 @@ Escribe aquí el cuerpo del artículo con toda la información relevante.
         updateSiteInfo,
         updateTickerItems,
         currentUser,
+        isAuthLoading,
         usersList,
         pendingUsersCount,
         isSuperAdmin,
-        loginWithEmail,
+        loginWithPassword,
+        registerWithPassword,
         logout,
         saveUsername,
         approveUser,

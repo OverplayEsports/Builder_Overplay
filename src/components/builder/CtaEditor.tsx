@@ -16,6 +16,7 @@ import {
 import { useBuilder } from "../../context/BuilderContext";
 import { Button } from "../ui/Button";
 import { supabase } from "../../lib/supabase";
+import { uploadToR2ViaEdge } from "../../lib/r2";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { DEFAULT_CTA_CONFIG } from "../../data/initialData";
 import type { CtaConfig } from "../../types/builder";
@@ -33,49 +34,9 @@ export function CtaEditor() {
   const [showSqlModal, setShowSqlModal] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
 
-  // Subida directa de Banner a Cloudflare R2
+  // Subida segura de Banner a Cloudflare R2 vía Edge Function
   const uploadBannerToR2 = async (file: File): Promise<string> => {
-    const accountId =
-      state.cloudflareConfig?.accountId?.trim() || "a7d64e57350dbbddcc2b65f7d8ede3a0";
-    const bucketName =
-      state.cloudflareConfig?.bucketName?.trim() || "imagenesoverplay";
-    const accessKeyId =
-      state.cloudflareConfig?.accessKeyId?.trim() || "cbce2ec53f08bc186b64d463df8325f0";
-    const secretAccessKey =
-      state.cloudflareConfig?.secretAccessKey?.trim() ||
-      "aaf8802d017d1da21588dc44e4bb886e5ed1cfddad234900faa874fe1ff0e780";
-    const publicUrl =
-      state.cloudflareConfig?.publicUrl?.trim() ||
-      "https://pub-def6d9ceb4ef4e8f84ee8a391d2b0b27.r2.dev";
-
-    const cleanBaseName = file.name
-      .replace(/\.[^/.]+$/, "")
-      .replace(/[^a-zA-Z0-9_-]/g, "-")
-      .toLowerCase();
-    const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-    const fileKey = `cta/${Date.now()}-${cleanBaseName}.${ext}`;
-
-    const s3Client = new S3Client({
-      region: "auto",
-      endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
-      credentials: {
-        accessKeyId,
-        secretAccessKey,
-      },
-    });
-
-    const fileBytes = new Uint8Array(await file.arrayBuffer());
-
-    const uploadCmd = new PutObjectCommand({
-      Bucket: bucketName,
-      Key: fileKey,
-      Body: fileBytes,
-      ContentType: file.type || "image/jpeg",
-      ContentLength: fileBytes.byteLength,
-    });
-
-    await s3Client.send(uploadCmd);
-    return `${publicUrl.replace(/\/+$/, "")}/${fileKey}`;
+    return uploadToR2ViaEdge(file, "cta");
   };
 
   const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

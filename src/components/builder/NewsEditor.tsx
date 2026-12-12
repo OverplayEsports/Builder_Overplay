@@ -39,6 +39,7 @@ import type { NewsArticle, NewsCategory } from "../../types/builder";
 import { Button } from "../ui/Button";
 import { cn } from "../../utils/cn";
 import { supabase } from "../../lib/supabase";
+import { uploadToR2ViaEdge } from "../../lib/r2";
 
 const CATEGORY_OPTIONS: { id: NewsCategory; label: string; chip: string }[] = [
   {
@@ -130,10 +131,10 @@ export function NewsEditor() {
     state.cloudflareConfig?.bucketName || "imagenesoverplay"
   );
   const [cfAccessKeyId, setCfAccessKeyId] = useState(
-    state.cloudflareConfig?.accessKeyId || "cbce2ec53f08bc186b64d463df8325f0"
+    state.cloudflareConfig?.accessKeyId || ""
   );
   const [cfSecretAccessKey, setCfSecretAccessKey] = useState(
-    state.cloudflareConfig?.secretAccessKey || "aaf8802d017d1da21588dc44e4bb886e5ed1cfddad234900faa874fe1ff0e780"
+    state.cloudflareConfig?.secretAccessKey || ""
   );
   const [cfPublicUrl, setCfPublicUrl] = useState(
     state.cloudflareConfig?.publicUrl || "https://pub-def6d9ceb4ef4e8f84ee8a391d2b0b27.r2.dev"
@@ -162,58 +163,9 @@ export function NewsEditor() {
     return matchesCategory && matchesSearch;
   });
 
-  // Handle Cloudflare R2 direct upload via S3 API
+  // Subida segura de imágenes de noticias a Cloudflare R2 vía Edge Function
   const uploadToCloudflare = async (file: File): Promise<string> => {
-    if (!isCloudflareConfigured) {
-      // Fallback to local Data URL for preview if credentials not provided
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          resolve(reader.result as string);
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    const { accountId, bucketName, accessKeyId, secretAccessKey, publicUrl } =
-      state.cloudflareConfig;
-
-    const cleanBaseName = file.name
-      .replace(/\.[^/.]+$/, "")
-      .replace(/[^a-zA-Z0-9_-]/g, "-")
-      .toLowerCase();
-    const ext = (file.name.split(".").pop() || "webp").toLowerCase();
-    const fileKey = `news/${Date.now()}-${cleanBaseName}.${ext}`;
-
-    const s3Client = new S3Client({
-      region: "auto",
-      endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
-      credentials: {
-        accessKeyId,
-        secretAccessKey,
-      },
-    });
-
-    const fileBytes = new Uint8Array(await file.arrayBuffer());
-
-    const uploadCmd = new PutObjectCommand({
-      Bucket: bucketName,
-      Key: fileKey,
-      Body: fileBytes,
-      ContentType: file.type || "image/jpeg",
-      ContentLength: fileBytes.byteLength,
-    });
-
-    try {
-      await s3Client.send(uploadCmd);
-      return `${publicUrl.replace(/\/+$/, "")}/${fileKey}`;
-    } catch (err: any) {
-      console.error("Error al subir a Cloudflare R2:", err);
-      throw new Error(
-        err.message ||
-          "Error al subir imagen a Cloudflare R2. Verifica las credenciales o reglas CORS del bucket."
-      );
-    }
+    return uploadToR2ViaEdge(file, "news");
   };
 
   const handleHeaderImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1500,7 +1452,7 @@ Escribe aquí los párrafos explicativos con la información completa.
                   type="text"
                   value={cfAccessKeyId}
                   onChange={(e) => setCfAccessKeyId(e.target.value)}
-                  placeholder="cbce2ec53f08bc186b64d463df8325f0"
+                  placeholder=""
                   className="w-full rounded-xl border border-white/10 bg-black/60 px-3.5 py-2 text-xs font-mono text-white focus:border-orange-500 focus:outline-none"
                   required
                 />
@@ -1514,7 +1466,7 @@ Escribe aquí los párrafos explicativos con la información completa.
                   type="password"
                   value={cfSecretAccessKey}
                   onChange={(e) => setCfSecretAccessKey(e.target.value)}
-                  placeholder="aaf8802d017d1da21588dc44e4bb886e5ed1cfddad234900faa874fe1ff0e780"
+                  placeholder=""
                   className="w-full rounded-xl border border-white/10 bg-black/60 px-3.5 py-2 text-xs font-mono text-white focus:border-orange-500 focus:outline-none"
                   required
                 />
