@@ -1,19 +1,11 @@
 import { useState, useMemo } from "react";
 import {
-  Mail,
-  Eye,
   Copy,
   Check,
   Download,
   ExternalLink,
   Sparkles,
-  Send,
-  Loader2,
   Crown,
-  Shield,
-  Swords,
-  Heart,
-  HelpCircle,
   Settings,
   RefreshCw,
 } from "lucide-react";
@@ -26,11 +18,11 @@ export function EmailTemplateEditor() {
   const [welcomeText, setWelcomeText] = useState(
     "¡Hola {draft_name}! Tu solicitud de inscripción ha sido registrada con éxito."
   );
-  const [staffWelcomeText, setStaffWelcomeText] = useState(
+  const [staffWelcomeText] = useState(
     "Se ha recibido un nuevo registro de {draft_name}."
   );
-  const [captainBadgeText, setCaptainBadgeText] = useState("👑 POSTULANTE A CAPITÁN DEL TORNEO");
-  const [playerBadgeText, setPlayerBadgeText] = useState("🎮 ROL: JUGADOR EN EL DRAFT");
+  const [captainBadgeText] = useState("👑 POSTULANTE A CAPITÁN DEL TORNEO");
+  const [playerBadgeText] = useState("🎮 ROL: JUGADOR EN EL DRAFT");
   const [staffBattleTag, setStaffBattleTag] = useState("OVERPLAY#11220");
   const [step1Text, setStep1Text] = useState("Acepta la solicitud de amistad en Battle.net de: ");
   const [step2Text, setStep2Text] = useState(
@@ -39,20 +31,20 @@ export function EmailTemplateEditor() {
   const [step3Text, setStep3Text] = useState(
     "El staff revisará tu perfil de carrera para confirmar tu plaza en el bracket oficial."
   );
-  const [footerDisclaimer, setFooterDisclaimer] = useState(
+  const [footerDisclaimer] = useState(
     "Este es un mensaje automático de respaldo. Si no solicitaste esta inscripción, puedes ignorar este correo."
   );
-  const [logoUrl, setLogoUrl] = useState(
+  const [logoUrl] = useState(
     "https://pub-def6d9ceb4ef4e8f84ee8a391d2b0b27.r2.dev/branding/Logo_Overplay_2.png"
   );
 
   // Mock / Simulador de Datos
   const [mockDraftName, setMockDraftName] = useState("KillerWolf");
   const [mockBattleNet, setMockBattleNet] = useState("KillerWolf#1234");
-  const [mockDiscord, setMockDiscord] = useState("killerwolf_ow");
-  const [mockEmail, setMockEmail] = useState("jugador@gmail.com");
+  const [mockDiscord] = useState("killerwolf_ow");
+  const [mockEmail] = useState("jugador@gmail.com");
   const [mockRole, setMockRole] = useState<TournamentRole>("Tanque");
-  const [mockHero, setMockHero] = useState("Reinhardt");
+  const [mockHero] = useState("Reinhardt");
   const [mockRankTank, setMockRankTank] = useState<CompetitiveRank>("Master");
   const [mockRankDps, setMockRankDps] = useState<CompetitiveRank>("Diamante");
   const [mockRankSupport, setMockRankSupport] = useState<CompetitiveRank>("Platino");
@@ -61,9 +53,6 @@ export function EmailTemplateEditor() {
 
   // UI state
   const [copiedHtml, setCopiedHtml] = useState(false);
-  const [testEmailAddress, setTestEmailAddress] = useState("");
-  const [isSendingTest, setIsSendingTest] = useState(false);
-  const [sendTestStatus, setSendTestStatus] = useState<string | null>(null);
 
   const getRankImgUrl = (rankName: string) => {
     const found = OVERWATCH_RANKS.find((r) => r.id === rankName);

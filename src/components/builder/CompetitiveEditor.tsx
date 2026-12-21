@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect } from "react";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import {
   Swords,
   Plus,
@@ -9,22 +8,16 @@ import {
   MoveRight,
   Shield,
   Tag,
-  Trophy,
   Medal,
   Upload,
   Check,
   X,
-  ExternalLink,
   Loader2,
   CheckCircle2,
-  Layers,
   Database,
-  Eye,
   Flag,
   User,
-  Crown,
   Sparkles,
-  Link as LinkIcon,
   Copy,
   ChevronDown,
   Search,
@@ -43,8 +36,7 @@ import type {
   CompetitivePlayer,
   SocialPlatform,
 } from "../../types/builder";
-import { MonogramAvatar } from "../ui/MonogramAvatar";
-import { SocialButton, SOCIAL_META, SOCIAL_ICONS } from "../ui/SocialIcons";
+import { SOCIAL_META, SOCIAL_ICONS } from "../ui/SocialIcons";
 import { Button } from "../ui/Button";
 import { cn } from "../../utils/cn";
 
@@ -101,20 +93,17 @@ const TIER_STYLES: Record<CompetitiveEvent["tier"], { badge: string; border: str
 export function CompetitiveEditor() {
   const {
     state,
-    setActiveTab,
     addCompetitivePlayer,
     updateCompetitivePlayer,
     removeCompetitivePlayer,
     moveCompetitivePlayer,
     toggleCompetitiveSocial,
-    updateCompetitiveSocialUrl,
     setCompetitiveRoster,
     addCompetitiveEvent,
     updateCompetitiveEvent,
     removeCompetitiveEvent,
     moveCompetitiveEvent,
     setCompetitiveEvents,
-    generateCompetitiveTSCode,
   } = useBuilder();
 
   const [activeSubTab, setActiveSubTab] = useState<"roster" | "events">("roster");
@@ -599,7 +588,9 @@ CREATE POLICY IF NOT EXISTS "Escritura competitive_players" ON public.competitiv
                       {/* Botón flotante para subir directo a R2 */}
                       <div className="absolute bottom-2 left-2 z-20">
                         <input
-                          ref={(el) => (cardFileInputRefs.current[player.id] = el)}
+                          ref={(el) => {
+                            cardFileInputRefs.current[player.id] = el;
+                          }}
                           type="file"
                           accept="image/*"
                           className="hidden"

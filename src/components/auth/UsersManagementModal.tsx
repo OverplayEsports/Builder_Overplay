@@ -1,12 +1,10 @@
 import { useState } from "react";
 import {
-  Users,
   ShieldCheck,
   CheckCircle2,
   XCircle,
   Trash2,
   Edit3,
-  Sparkles,
   Clock,
   UserCheck,
   Layers,
@@ -47,7 +45,6 @@ export function UsersManagementModal({
 
   const pendingUsers = usersList.filter((u) => u.status === "pending");
   const approvedUsers = usersList.filter((u) => u.status === "approved");
-  const rejectedUsers = usersList.filter((u) => u.status === "rejected");
 
   const handleManualSync = async () => {
     setIsSyncing(true);

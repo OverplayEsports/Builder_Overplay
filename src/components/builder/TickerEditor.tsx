@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   Zap,
-  Sparkles,
   Save,
   CheckCircle2,
   Code2,

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+
 import {
   Plus,
   Trash2,
@@ -11,12 +11,12 @@ import {
   Link as LinkIcon,
   Check,
   X,
-  Sparkles,
+
   Layers,
   Settings2,
-  ExternalLink,
+
   Upload,
-  ArrowLeft,
+
   Database,
   RefreshCw,
   CheckCircle2,
@@ -25,8 +25,8 @@ import {
   Trophy,
   Crown,
   Calendar,
-  ChevronDown,
-  UserPlus,
+
+
 } from "lucide-react";
 import { useBuilder } from "../../context/BuilderContext";
 import { GRADIENT_PRESETS, DEFAULT_PAST_CHAMPIONS_CONFIG } from "../../data/initialData";
@@ -38,7 +38,7 @@ import type {
   TeamGroup,
   TeamMember,
   PastChampion,
-  ChampionMember,
+
 } from "../../types/builder";
 import { MonogramAvatar } from "../ui/MonogramAvatar";
 import { SocialButton, SOCIAL_META } from "../ui/SocialIcons";
@@ -63,7 +63,7 @@ const SOCIAL_LIST: SocialPlatform[] = [
 export function AboutEditor() {
   const {
     state,
-    setActiveTab,
+
     addMember,
     updateMember,
     removeMember,
@@ -72,14 +72,14 @@ export function AboutEditor() {
     updateGroup,
     removeGroup,
     setTeamGroups,
-    toggleMemberSocial,
-    updateMemberSocialUrl,
+
+
     updatePastChampionsConfig,
     addPastChampion,
     updatePastChampion,
     removePastChampion,
     movePastChampion,
-    setPastChampionsList,
+
   } = useBuilder();
 
   const [selectedGroup, setSelectedGroup] = useState<string>(

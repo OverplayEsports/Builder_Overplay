@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect } from "react";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import {
   Handshake,
   Plus,
@@ -10,14 +9,12 @@ import {
   Upload,
   Check,
   X,
-  ExternalLink,
   Loader2,
   CheckCircle2,
   Database,
   Sparkles,
   User,
   Copy,
-  ArrowUpRight,
   ChevronDown,
 } from "lucide-react";
 import { useBuilder } from "../../context/BuilderContext";
@@ -25,8 +22,7 @@ import { GRADIENT_PRESETS } from "../../data/initialData";
 import { supabase } from "../../lib/supabase";
 import { uploadToR2ViaEdge } from "../../lib/r2";
 import type { AllyItem, SocialPlatform } from "../../types/builder";
-import { MonogramAvatar } from "../ui/MonogramAvatar";
-import { SocialButton, SOCIAL_META, SOCIAL_ICONS } from "../ui/SocialIcons";
+import { SOCIAL_META, SOCIAL_ICONS } from "../ui/SocialIcons";
 import { Button } from "../ui/Button";
 import { cn } from "../../utils/cn";
 
@@ -57,9 +53,7 @@ export function AlliesEditor() {
     removeAlly,
     moveAlly,
     toggleAllySocial,
-    updateAllySocialUrl,
     setAlliesList,
-    generateAlliesTSCode,
   } = useBuilder();
 
   const [editingAlly, setEditingAlly] = useState<AllyItem | null>(null);
@@ -415,7 +409,9 @@ ON CONFLICT (id) DO UPDATE SET
                   className="absolute top-3 left-3 z-20"
                 >
                   <input
-                    ref={(el) => (cardFileInputRefs.current[ally.id] = el)}
+                    ref={(el) => {
+                      cardFileInputRefs.current[ally.id] = el;
+                    }}
                     type="file"
                     accept="image/*"
                     className="hidden"
@@ -484,7 +480,6 @@ ON CONFLICT (id) DO UPDATE SET
                   <div className="flex items-center justify-center gap-1.5">
                     {SOCIAL_LIST.map((platform) => {
                       const isEnabled = ally.socials?.[platform]?.enabled ?? false;
-                      const url = ally.socials?.[platform]?.url || "#";
                       const Icon = SOCIAL_ICONS[platform];
                       const meta = SOCIAL_META[platform];
 

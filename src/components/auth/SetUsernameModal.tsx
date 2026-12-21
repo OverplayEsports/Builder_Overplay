@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { User, Sparkles, Check, ArrowRight, ShieldCheck } from "lucide-react";
+import { User, Sparkles, ArrowRight, ShieldCheck } from "lucide-react";
 import { useBuilder } from "../../context/BuilderContext";
 import { Button } from "../ui/Button";
 

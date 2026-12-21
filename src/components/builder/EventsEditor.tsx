@@ -33,15 +33,12 @@ import {
   Sliders,
   BookOpen,
   FileText,
-  AlertTriangle,
   Scale,
   Download,
   ArrowLeft,
   CheckCircle2,
-  ShieldAlert,
   Loader2,
 } from "lucide-react";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { supabase } from "../../lib/supabase";
 import { uploadToR2ViaEdge } from "../../lib/r2";
 import { useBuilder } from "../../context/BuilderContext";
@@ -140,7 +137,6 @@ export function EventsEditor() {
 
   // Full Rules Page Preview state in builder
   const [showFullRulesPreview, setShowFullRulesPreview] = useState(false);
-  const [downloadSuccess, setDownloadSuccess] = useState(false);
 
   // Chip input
   const [newChipInput, setNewChipInput] = useState("");
@@ -455,7 +451,7 @@ export function EventsEditor() {
 
         <div className="flex flex-wrap items-center gap-3">
           <Button
-            variant="default"
+            variant="primary"
             size="sm"
             onClick={handleSaveEventDetailsToSupabase}
             disabled={isSavingEventDetails}

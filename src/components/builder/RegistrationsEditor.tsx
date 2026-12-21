@@ -11,18 +11,14 @@ import {
   FileText,
   ExternalLink,
   CheckCircle2,
-  XCircle,
-  Clock,
   Trash2,
   Copy,
   Check,
   Download,
   Database,
-  Code,
   AlertCircle,
   Eye,
   Loader2,
-  Sparkles,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import {

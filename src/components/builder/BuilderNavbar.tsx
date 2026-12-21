@@ -1,4 +1,4 @@
-import { ArrowLeft, Users, LogOut, Shield, User } from "lucide-react";
+import { ArrowLeft, Users, LogOut, User } from "lucide-react";
 import { useBuilder } from "../../context/BuilderContext";
 import { Logo } from "../ui/Logo";
 

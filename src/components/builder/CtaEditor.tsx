@@ -1,7 +1,5 @@
 import { useState } from "react";
 import {
-  Radio,
-  Sparkles,
   Save,
   CheckCircle2,
   Upload,
@@ -11,13 +9,11 @@ import {
   Eye,
   Sliders,
   Swords,
-  Link as LinkIcon,
 } from "lucide-react";
 import { useBuilder } from "../../context/BuilderContext";
 import { Button } from "../ui/Button";
 import { supabase } from "../../lib/supabase";
 import { uploadToR2ViaEdge } from "../../lib/r2";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { DEFAULT_CTA_CONFIG } from "../../data/initialData";
 import type { CtaConfig } from "../../types/builder";
 

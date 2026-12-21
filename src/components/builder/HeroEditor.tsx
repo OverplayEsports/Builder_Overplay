@@ -1,27 +1,21 @@
 import { useState, useEffect } from "react";
 import {
-  Flame,
-  Sparkles,
   Save,
   CheckCircle2,
   Upload,
   Code2,
   Copy,
-  Check,
   RefreshCw,
   Eye,
   Sliders,
   Swords,
   Video,
-  Play,
   Film,
-  Link as LinkIcon,
 } from "lucide-react";
 import { useBuilder } from "../../context/BuilderContext";
 import { Button } from "../ui/Button";
 import { supabase } from "../../lib/supabase";
 import { uploadToR2ViaEdge } from "../../lib/r2";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { DEFAULT_HERO_CONFIG } from "../../data/initialData";
 import type { HeroConfig } from "../../types/builder";
 

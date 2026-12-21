@@ -1,4 +1,4 @@
-import type { AllyItem, BuilderSectionKey, BuilderState, BuilderUser, CloudflareConfig, CompetitiveEvent, CompetitivePlayer, CtaConfig, EventItem, HeroConfig, HomeClipsConfig, NewsArticle, PastChampionsConfig, SocialPlatform, TeamGroup, TickerConfig } from "../types/builder";
+import type { AllyItem, BuilderSectionKey, BuilderState, BuilderUser, CloudflareConfig, CompetitiveEvent, CompetitivePlayer, CtaConfig, EventItem, EventRulesData, HeroConfig, HomeClipsConfig, NewsArticle, PastChampionsConfig, SocialPlatform, TeamGroup, TickerConfig } from "../types/builder";
 
 
 

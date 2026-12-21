@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect } from "react";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import {
   Plus,
   Trash2,
@@ -11,8 +10,6 @@ import {
   Sparkles,
   Cloud,
   CloudUpload,
-  Key,
-  HelpCircle,
   Eye,
   FileText,
   Clock,
@@ -28,8 +25,6 @@ import {
   ListOrdered,
   Minus,
   Copy,
-  ExternalLink,
-  Layers,
   ArrowRight,
   Globe,
   RefreshCw,
@@ -644,8 +639,10 @@ Escribe aquí los párrafos explicativos con la información completa.
             <button
               onClick={() => {
                 setCfAccountId(state.cloudflareConfig?.accountId || "");
-                setCfApiToken(state.cloudflareConfig?.apiToken || "");
-                setCfAccountHash(state.cloudflareConfig?.accountHash || "");
+                setCfBucketName(state.cloudflareConfig?.bucketName || "imagenesoverplay");
+                setCfAccessKeyId(state.cloudflareConfig?.accessKeyId || "");
+                setCfSecretAccessKey(state.cloudflareConfig?.secretAccessKey || "");
+                setCfPublicUrl(state.cloudflareConfig?.publicUrl || "");
                 setShowCloudflareModal(true);
               }}
               className={cn(

@@ -8,28 +8,21 @@ import {
   Trash2,
   Check,
   Copy,
-  ExternalLink,
   Save,
   CheckCircle2,
   AlertCircle,
   Loader2,
   Film,
-  Sparkles,
   Link as LinkIcon,
-  RefreshCw,
   Eye,
 } from "lucide-react";
-import { useBuilder } from "../../context/BuilderContext";
 import { supabase } from "../../lib/supabase";
 import { uploadToR2ViaEdge } from "../../lib/r2";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import type { HomeClipItem, HomeClipsConfig } from "../../types/builder";
 import { Button } from "../ui/Button";
 import { cn } from "../../utils/cn";
 
 export function HomeClipsEditor() {
-  const { state } = useBuilder();
-
   // Estados principales de configuración de clips
   const [title, setTitle] = useState("Highlight Reel");
   const [activeClipUrl, setActiveClipUrl] = useState("");
@@ -40,7 +33,7 @@ export function HomeClipsEditor() {
   const [newClipUrl, setNewClipUrl] = useState("");
 
   // Estados de carga / sincronización
-  const [isLoading, setIsLoading] = useState(true);
+  const [, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);

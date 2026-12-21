@@ -23,7 +23,6 @@ import type {
   TeamMember,
   PastChampion,
   PastChampionsConfig,
-  ChampionMember,
   TourneyInfoItem,
   AllyItem,
   BuilderUser,
@@ -45,7 +44,6 @@ import {
   INITIAL_BUILDER_USERS,
   DEFAULT_PAST_CHAMPIONS_CONFIG,
   SUPER_ADMIN_EMAIL,
-  SUPER_ADMIN_USERNAME,
   BUILDER_SECTIONS_LIST,
 } from "../data/initialData";
 import { supabase } from "../lib/supabase";
@@ -282,8 +280,6 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
             accessKeyId: parsed.cloudflareConfig?.accessKeyId?.trim() || DEFAULT_CLOUDFLARE_CONFIG.accessKeyId,
             secretAccessKey: parsed.cloudflareConfig?.secretAccessKey?.trim() || DEFAULT_CLOUDFLARE_CONFIG.secretAccessKey,
             publicUrl: parsed.cloudflareConfig?.publicUrl?.trim() || DEFAULT_CLOUDFLARE_CONFIG.publicUrl,
-            apiToken: parsed.cloudflareConfig?.apiToken?.trim() || DEFAULT_CLOUDFLARE_CONFIG.apiToken,
-            accountHash: parsed.cloudflareConfig?.accountHash?.trim() || DEFAULT_CLOUDFLARE_CONFIG.accountHash,
           },
         };
       }
@@ -997,6 +993,7 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
           text: "Enfrentamientos oficiales.",
         },
       ],
+      rules: eventData?.rules || DEFAULT_EVENT_RULES,
     };
 
     setState((prev) => ({
