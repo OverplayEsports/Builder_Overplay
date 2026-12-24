@@ -138,6 +138,16 @@ interface BuilderContextType {
     updates: Partial<EventRuleSection>
   ) => void;
   removeRuleSection: (eventId: string, sectionId: string) => void;
+  moveRuleSection: (
+    eventId: string,
+    sectionId: string,
+    direction: "up" | "down"
+  ) => void;
+  reorderRuleSections: (
+    eventId: string,
+    fromIndex: number,
+    toIndex: number
+  ) => void;
   // News operations
   addNewsArticle: (articleData?: Partial<NewsArticle>) => void;
   updateNewsArticle: (id: string, updates: Partial<NewsArticle>) => void;
@@ -1308,6 +1318,66 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  const moveRuleSection = (
+    eventId: string,
+    sectionId: string,
+    direction: "up" | "down"
+  ) => {
+    setState((prev) => ({
+      ...prev,
+      events: prev.events.map((e) => {
+        if (e.id !== eventId || !e.rules?.sections) return e;
+        const index = e.rules.sections.findIndex((sec) => sec.id === sectionId);
+        if (index === -1) return e;
+        const targetIndex = direction === "up" ? index - 1 : index + 1;
+        if (targetIndex < 0 || targetIndex >= e.rules.sections.length) return e;
+        const newSections = [...e.rules.sections];
+        const [removed] = newSections.splice(index, 1);
+        newSections.splice(targetIndex, 0, removed);
+        return {
+          ...e,
+          rules: {
+            ...e.rules,
+            sections: newSections,
+          },
+        };
+      }),
+    }));
+  };
+
+  const reorderRuleSections = (
+    eventId: string,
+    fromIndex: number,
+    toIndex: number
+  ) => {
+    if (fromIndex === toIndex) return;
+    setState((prev) => ({
+      ...prev,
+      events: prev.events.map((e) => {
+        if (e.id !== eventId || !e.rules?.sections) return e;
+        const sections = e.rules.sections;
+        if (
+          fromIndex < 0 ||
+          toIndex < 0 ||
+          fromIndex >= sections.length ||
+          toIndex >= sections.length
+        ) {
+          return e;
+        }
+        const newSections = [...sections];
+        const [moved] = newSections.splice(fromIndex, 1);
+        newSections.splice(toIndex, 0, moved);
+        return {
+          ...e,
+          rules: {
+            ...e.rules,
+            sections: newSections,
+          },
+        };
+      }),
+    }));
+  };
+
   const addNewsArticle = (articleData?: Partial<NewsArticle>) => {
     const newId = `news-${Date.now()}`;
     const newArticle: NewsArticle = {
@@ -1963,6 +2033,8 @@ Escribe aquí el cuerpo del artículo con toda la información relevante.
         addRuleSection,
         updateRuleSection,
         removeRuleSection,
+        moveRuleSection,
+        reorderRuleSections,
         addNewsArticle,
         updateNewsArticle,
         removeNewsArticle,

@@ -21,6 +21,9 @@ import {
   Edit3,
   MoveLeft,
   MoveRight,
+  ArrowUp,
+  ArrowDown,
+  GripVertical,
   X,
   Check,
   Image as ImageIcon,
@@ -107,6 +110,8 @@ export function EventsEditor() {
     addRuleSection,
     updateRuleSection,
     removeRuleSection,
+    moveRuleSection,
+    reorderRuleSections,
   } = useBuilder();
 
   const currentEvent =
@@ -134,6 +139,8 @@ export function EventsEditor() {
   const [editingRuleSection, setEditingRuleSection] = useState<EventRuleSection | null>(null);
   const [isNewRuleSection, setIsNewRuleSection] = useState(false);
   const [rulePointsText, setRulePointsText] = useState("");
+  const [draggedRuleIndex, setDraggedRuleIndex] = useState<number | null>(null);
+  const [dragOverRuleIndex, setDragOverRuleIndex] = useState<number | null>(null);
 
   // Full Rules Page Preview state in builder
   const [showFullRulesPreview, setShowFullRulesPreview] = useState(false);
@@ -376,6 +383,59 @@ export function EventsEditor() {
     }
     setEditingPhase(null);
     setIsNewPhase(false);
+  };
+
+  const handleMoveRuleSection = async (sectionId: string, direction: "up" | "down") => {
+    const sections = currentEvent.rules?.sections || [];
+    const index = sections.findIndex((s) => s.id === sectionId);
+    if (index === -1) return;
+    const targetIndex = direction === "up" ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= sections.length) return;
+
+    const reordered = [...sections];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(targetIndex, 0, moved);
+
+    moveRuleSection(currentEvent.id, sectionId, direction);
+    try {
+      await syncRulesToSupabase({
+        ...(currentEvent.rules || {}),
+        sections: reordered,
+      });
+    } catch {
+      // Ya registrado en syncRulesToSupabase; el usuario puede reintentar con "Guardar en Web"
+    }
+  };
+
+  const handleDropRuleSection = async (toIndex: number) => {
+    const fromIndex = draggedRuleIndex;
+    setDraggedRuleIndex(null);
+    setDragOverRuleIndex(null);
+    if (fromIndex === null || fromIndex === toIndex) return;
+
+    const sections = currentEvent.rules?.sections || [];
+    if (
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= sections.length ||
+      toIndex >= sections.length
+    ) {
+      return;
+    }
+
+    const reordered = [...sections];
+    const [moved] = reordered.splice(fromIndex, 1);
+    reordered.splice(toIndex, 0, moved);
+
+    reorderRuleSections(currentEvent.id, fromIndex, toIndex);
+    try {
+      await syncRulesToSupabase({
+        ...(currentEvent.rules || {}),
+        sections: reordered,
+      });
+    } catch {
+      // Ya registrado en syncRulesToSupabase; el usuario puede reintentar con "Guardar en Web"
+    }
   };
 
   const handleOpenRuleSectionEdit = (section: EventRuleSection, isNew = false) => {
@@ -1388,7 +1448,7 @@ export function EventsEditor() {
                       Artículos & Cláusulas del Reglamento ({currentEvent.rules?.sections?.length || 0})
                     </h2>
                     <p className="text-xs text-white/50">
-                      Agrega o edita los artículos que componen la página completa del reglamento.
+                      Agrega, edita o reordena los artículos. Arrastra las casillas o usa las flechas para definir su orden de prioridad en la web.
                     </p>
                   </div>
 
@@ -1417,77 +1477,154 @@ export function EventsEditor() {
 
                 {/* Sections Grid */}
                 <div className="grid gap-5 md:grid-cols-2">
-                  {currentEvent.rules?.sections?.map((section) => (
-                    <div
-                      key={section.id}
-                      className="card-surface group relative flex flex-col justify-between rounded-2xl border border-white/10 p-6 transition-all duration-300 hover:border-orange-400/30 hover:shadow-[0_16px_40px_-16px_rgba(249,115,22,0.25)]"
-                    >
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <span className="rounded-full border border-orange-400/30 bg-orange-500/10 px-2.5 py-0.5 font-display text-[10px] font-bold uppercase tracking-wider text-orange-300">
-                            {section.category}
-                          </span>
+                  {currentEvent.rules?.sections?.map((section, index) => {
+                    const totalSections = currentEvent.rules?.sections?.length || 0;
+                    const isDragged = draggedRuleIndex === index;
+                    const isDragOver =
+                      dragOverRuleIndex === index &&
+                      draggedRuleIndex !== null &&
+                      draggedRuleIndex !== index;
 
-                          <div className="flex items-center gap-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                            <button
-                              onClick={() => handleOpenRuleSectionEdit(section, false)}
-                              title="Editar artículo"
-                              className="p-1.5 text-orange-400 hover:text-orange-300 cursor-pointer"
-                            >
-                              <Edit3 className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              onClick={async () => {
-                                if (confirm(`¿Eliminar artículo "${section.title}"?`)) {
-                                  removeRuleSection(currentEvent.id, section.id);
-                                  const updatedSections = (currentEvent.rules?.sections || []).filter(
-                                    (s) => s.id !== section.id
-                                  );
-                                  await syncRulesToSupabase({
-                                    ...(currentEvent.rules || {}),
-                                    sections: updatedSections,
-                                  });
-                                }
-                              }}
-                              title="Eliminar artículo"
-                              className="p-1.5 text-rose-400 hover:text-rose-300 cursor-pointer"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                    return (
+                      <div
+                        key={section.id}
+                        draggable
+                        onDragStart={(e) => {
+                          setDraggedRuleIndex(index);
+                          e.dataTransfer.effectAllowed = "move";
+                          e.dataTransfer.setData("text/plain", String(index));
+                        }}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = "move";
+                          if (dragOverRuleIndex !== index) {
+                            setDragOverRuleIndex(index);
+                          }
+                        }}
+                        onDragLeave={() => {
+                          if (dragOverRuleIndex === index) {
+                            setDragOverRuleIndex(null);
+                          }
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          handleDropRuleSection(index);
+                        }}
+                        onDragEnd={() => {
+                          setDraggedRuleIndex(null);
+                          setDragOverRuleIndex(null);
+                        }}
+                        className={cn(
+                          "card-surface group relative flex flex-col justify-between rounded-2xl border border-white/10 p-6 transition-all duration-200 hover:border-orange-400/30 hover:shadow-[0_16px_40px_-16px_rgba(249,115,22,0.25)]",
+                          isDragged && "opacity-45 scale-[0.98] border-orange-500/50",
+                          isDragOver &&
+                            "ring-2 ring-orange-500/70 border-orange-500/70 bg-orange-500/[0.04] scale-[1.01]"
+                        )}
+                      >
+                        <div className="space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                title="Arrastrar para reordenar"
+                                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/[0.03] text-white/40 hover:border-orange-400/40 hover:text-orange-300 cursor-grab active:cursor-grabbing transition-colors"
+                              >
+                                <GripVertical className="h-3.5 w-3.5" />
+                              </span>
+                              <span
+                                title={`Prioridad #${index + 1} en la web`}
+                                className="shrink-0 rounded-md border border-white/15 bg-white/[0.06] px-1.5 py-0.5 font-display text-[10px] font-bold text-white/80"
+                              >
+                                #{index + 1}
+                              </span>
+                              <span className="truncate rounded-full border border-orange-400/30 bg-orange-500/10 px-2.5 py-0.5 font-display text-[10px] font-bold uppercase tracking-wider text-orange-300">
+                                {section.category}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-1">
+                              <div className="flex items-center rounded-lg border border-white/10 bg-black/40 p-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleMoveRuleSection(section.id, "up")}
+                                  disabled={index === 0}
+                                  title="Subir prioridad (mover antes)"
+                                  className="rounded p-1 text-white/60 hover:bg-white/10 hover:text-orange-300 disabled:opacity-20 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                                >
+                                  <ArrowUp className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleMoveRuleSection(section.id, "down")}
+                                  disabled={index === totalSections - 1}
+                                  title="Bajar prioridad (mover después)"
+                                  className="rounded p-1 text-white/60 hover:bg-white/10 hover:text-orange-300 disabled:opacity-20 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                                >
+                                  <ArrowDown className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => handleOpenRuleSectionEdit(section, false)}
+                                title="Editar artículo"
+                                className="p-1.5 text-orange-400/80 hover:text-orange-300 opacity-70 group-hover:opacity-100 transition-opacity cursor-pointer"
+                              >
+                                <Edit3 className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  if (confirm(`¿Eliminar artículo "${section.title}"?`)) {
+                                    removeRuleSection(currentEvent.id, section.id);
+                                    const updatedSections = (currentEvent.rules?.sections || []).filter(
+                                      (s) => s.id !== section.id
+                                    );
+                                    await syncRulesToSupabase({
+                                      ...(currentEvent.rules || {}),
+                                      sections: updatedSections,
+                                    });
+                                  }
+                                }}
+                                title="Eliminar artículo"
+                                className="p-1.5 text-rose-400/80 hover:text-rose-300 opacity-70 group-hover:opacity-100 transition-opacity cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
                           </div>
+
+                          <h4 className="font-display text-base font-bold uppercase italic text-white">
+                            {section.title}
+                          </h4>
+
+                          {section.description && (
+                            <p className="text-xs text-white/50 leading-relaxed">
+                              {section.description}
+                            </p>
+                          )}
+
+                          <ul className="space-y-1.5 pt-2 border-t border-white/[0.06]">
+                            {section.points.map((point, pIdx) => (
+                              <li
+                                key={pIdx}
+                                className="flex items-start gap-2 text-xs leading-relaxed text-white/75"
+                              >
+                                <span className="mt-1 h-1.5 w-1.5 rounded-full bg-orange-400 shrink-0" />
+                                <span>{point}</span>
+                              </li>
+                            ))}
+                          </ul>
                         </div>
 
-                        <h4 className="font-display text-base font-bold uppercase italic text-white">
-                          {section.title}
-                        </h4>
-
-                        {section.description && (
-                          <p className="text-xs text-white/50 leading-relaxed">
-                            {section.description}
-                          </p>
-                        )}
-
-                        <ul className="space-y-1.5 pt-2 border-t border-white/[0.06]">
-                          {section.points.map((point, pIdx) => (
-                            <li
-                              key={pIdx}
-                              className="flex items-start gap-2 text-xs leading-relaxed text-white/75"
-                            >
-                              <span className="mt-1 h-1.5 w-1.5 rounded-full bg-orange-400 shrink-0" />
-                              <span>{point}</span>
-                            </li>
-                          ))}
-                        </ul>
+                        <button
+                          onClick={() => handleOpenRuleSectionEdit(section, false)}
+                          className="mt-5 w-full rounded-lg border border-white/10 bg-white/[0.02] py-1.5 font-display text-[10px] font-bold uppercase tracking-wider text-white/40 hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer"
+                        >
+                          Editar Artículo
+                        </button>
                       </div>
-
-                      <button
-                        onClick={() => handleOpenRuleSectionEdit(section, false)}
-                        className="mt-5 w-full rounded-lg border border-white/10 bg-white/[0.02] py-1.5 font-display text-[10px] font-bold uppercase tracking-wider text-white/40 hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer"
-                      >
-                        Editar Artículo
-                      </button>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 
