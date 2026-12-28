@@ -1729,6 +1729,48 @@ export function EventsEditor() {
                         )}
                       </div>
                     </div>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-white/70 mb-1.5">
+                        Nombre del archivo al descargar (sin extensión):
+                      </label>
+                      <input
+                        type="text"
+                        value={currentEvent.rules?.downloadFileName ?? ""}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          updateEventRules(currentEvent.id, {
+                            downloadFileName: val,
+                          });
+                          syncRulesToSupabase({
+                            ...(currentEvent.rules || {}),
+                            downloadFileName: val,
+                          });
+                        }}
+                        placeholder="Reglamento-Overplay-2026"
+                        className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2 text-xs text-white focus:border-orange-500 focus:outline-none"
+                      />
+                      {(() => {
+                        const rawUrl = currentEvent.rules?.downloadImageUrl?.trim() || "";
+                        const urlExt = rawUrl.split(".").pop()?.split("?")[0]?.toLowerCase() || "png";
+                        const ext = ["png", "jpg", "jpeg", "webp", "pdf"].includes(urlExt) ? urlExt : "png";
+                        const rawName = (currentEvent.rules?.downloadFileName || "").trim();
+                        const cleanedName = rawName
+                          .replace(/[\\/:*?"<>|]+/g, "-")
+                          .replace(/\.(png|jpe?g|webp|pdf)$/i, "")
+                          .trim();
+                        const finalName = cleanedName || "Reglamento-Overplay-2026";
+                        return (
+                          <p className="mt-1.5 text-[11px] text-white/40">
+                            Se descargará como:{" "}
+                            <span className="font-mono text-orange-300/90">
+                              {finalName}.{ext}
+                            </span>{" "}
+                            (si lo dejas vacío, usa el nombre por defecto).
+                          </p>
+                        );
+                      })()}
+                    </div>
                   </div>
 
                   {/* Columna Derecha: Vista Previa de la Imagen */}

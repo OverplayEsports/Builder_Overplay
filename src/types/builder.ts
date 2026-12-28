@@ -65,6 +65,7 @@ export interface EventRulesData {
   modalTitle: string;
   modalSubtitle: string;
   downloadImageUrl?: string;
+  downloadFileName?: string;
   sections: EventRuleSection[];
   rawText?: string;
 }
