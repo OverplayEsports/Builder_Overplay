@@ -225,6 +225,136 @@ export function RegistrationsEditor() {
     document.body.removeChild(link);
   };
 
+  // Export TXT limpio solo con participantes aprobados (sin imágenes ni archivos adjuntos)
+  const exportApprovedToTxt = () => {
+    const approved = registrations
+      .filter((r) => r.status === "approved")
+      .sort((a, b) => {
+        if (a.isCaptain !== b.isCaptain) return a.isCaptain ? -1 : 1;
+        return (a.draftName || "").localeCompare(b.draftName || "", "es", { sensitivity: "base" });
+      });
+
+    if (approved.length === 0) return;
+
+    const NL = "\r\n";
+    const heavyDivider = "=".repeat(64);
+    const lightDivider = "-".repeat(64);
+
+    const captainsTotal = approved.filter((r) => r.isCaptain).length;
+    const playersTotal = approved.length - captainsTotal;
+    const roleCounts = approved.reduce<Record<string, number>>((acc, r) => {
+      const role = r.preferredRole || "Sin especificar";
+      acc[role] = (acc[role] || 0) + 1;
+      return acc;
+    }, {});
+
+    const formatDate = (iso: string) => {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso || "N/A";
+      return d.toLocaleString("es-ES", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    };
+
+    const uniqueTournaments = Array.from(
+      new Set(approved.map((r) => r.tournamentName).filter(Boolean))
+    );
+
+    const lines: string[] = [
+      heavyDivider,
+      "OVERPLAY — LISTADO DE PARTICIPANTES APROBADOS",
+      heavyDivider,
+      ...(uniqueTournaments.length === 1 ? [`Torneo:             ${uniqueTournaments[0]}`] : []),
+      `Fecha de descarga:  ${formatDate(new Date().toISOString())}`,
+      `Total aprobados:    ${approved.length}`,
+      `Capitanes:          ${captainsTotal}`,
+      `Jugadores:          ${playersTotal}`,
+      `Por rol preferido:  ${Object.entries(roleCounts)
+        .map(([role, count]) => `${role} (${count})`)
+        .join(" | ")}`,
+      heavyDivider,
+      "",
+    ];
+
+    approved.forEach((r, index) => {
+      const num = String(index + 1).padStart(2, "0");
+      const roleTag = r.isCaptain ? "CAPITÁN" : "JUGADOR";
+
+      lines.push(lightDivider);
+      lines.push(`PARTICIPANTE #${num} — ${r.draftName || "(Sin nombre)"} [${roleTag}]`);
+      lines.push(lightDivider);
+      if (uniqueTournaments.length > 1 && r.tournamentName) {
+        lines.push(`  Torneo:           ${r.tournamentName}`);
+      }
+      lines.push(`  Nombre en Draft:  ${r.draftName || "N/A"}`);
+      lines.push(`  ¿Es Capitán?:     ${r.isCaptain ? "SÍ" : "NO"}`);
+      lines.push(`  Battle.net ID:    ${r.battleNetId || "N/A"}`);
+      lines.push(`  Discord ID:       ${r.discordId || "N/A"}`);
+      lines.push(`  Correo:           ${r.email || "No registrado"}`);
+      lines.push(`  Rol preferido:    ${r.preferredRole || "N/A"}`);
+      lines.push(`  Héroe favorito:   ${r.favoriteHero || "N/A"}`);
+      lines.push("  Rangos:");
+      lines.push(`    - Tanque:       ${r.rankTank || "N/A"}`);
+      lines.push(`    - DPS:          ${r.rankDps || "N/A"}`);
+      lines.push(`    - Support:      ${r.rankSupport || "N/A"}`);
+
+      if (r.customAnswers && r.customAnswers.length > 0) {
+        lines.push("  Requisitos adicionales:");
+        r.customAnswers.forEach((ans) => {
+          const details: string[] = [];
+          if (ans.value && ans.value.trim()) {
+            const cleanValue = ans.value.trim().replace(/\r?\n/g, `${NL}        `);
+            details.push(cleanValue);
+          }
+          if (ans.roles && ans.roles.length > 0) {
+            details.push(`Roles: ${ans.roles.join(", ")}`);
+          }
+          if (ans.rank) {
+            details.push(`Rango: ${ans.rank}`);
+          }
+          if (ans.ranksByRole && Object.keys(ans.ranksByRole).length > 0) {
+            const ranksSummary = Object.entries(ans.ranksByRole)
+              .map(([roleName, rankValue]) => `${roleName}: ${rankValue}`)
+              .join(", ");
+            details.push(`Rangos por rol: ${ranksSummary}`);
+          }
+
+          lines.push(`    - ${ans.label}:`);
+          if (details.length > 0) {
+            details.forEach((d) => lines.push(`        ${d}`));
+          } else {
+            lines.push("        (Sin respuesta)");
+          }
+        });
+      }
+
+      lines.push(`  Fecha registro:   ${formatDate(r.createdAt)}`);
+      lines.push("");
+    });
+
+    lines.push(heavyDivider);
+    lines.push(`Fin del listado — ${approved.length} participante(s) aprobado(s)`);
+    lines.push(heavyDivider);
+
+    const txtContent = "\uFEFF" + lines.join(NL) + NL;
+    const blob = new Blob([txtContent], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `participantes-aprobados-${new Date().toISOString().slice(0, 10)}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    setSyncMessage(`TXT generado con ${approved.length} participante(s) aprobado(s).`);
+    setTimeout(() => setSyncMessage(null), 3000);
+  };
+
   // Filtered registrations
   const filteredRegistrations = registrations.filter((r) => {
     const q = searchQuery.toLowerCase().trim();
@@ -347,6 +477,17 @@ ON public.tournament_registrations FOR DELETE TO authenticated USING (public.is_
           >
             <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
             <span>Actualizar</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={exportApprovedToTxt}
+            disabled={approvedCount === 0}
+            className="flex items-center gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3.5 py-2.5 text-xs font-semibold text-sky-300 transition-colors hover:bg-sky-500/20 hover:border-sky-400/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            title="Descargar archivo TXT ordenado con solo los participantes aprobados (sin imágenes)"
+          >
+            <FileText className="h-4 w-4" />
+            <span>Descargar TXT ({approvedCount})</span>
           </button>
 
           <button
