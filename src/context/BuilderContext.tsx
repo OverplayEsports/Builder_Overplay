@@ -979,7 +979,7 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
       },
       rulesButton: eventData?.rulesButton || {
         text: "Ver reglas",
-        url: "#reglas",
+        url: "/reglas",
       },
       infoItems: eventData?.infoItems || [
         { id: `info-${Date.now()}-1`, icon: "Radio", label: "Estado", value: "Próximamente" },

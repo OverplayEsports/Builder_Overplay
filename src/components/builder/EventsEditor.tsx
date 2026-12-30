@@ -201,7 +201,23 @@ export function EventsEditor() {
                 },
                 rulesButton: {
                   text: parsed.rulesButtonText || currentEvent.rulesButton?.text || "Ver reglas",
-                  url: parsed.rulesButtonUrl || currentEvent.rulesButton?.url || "#/reglas",
+                  url: (() => {
+                    const raw = (parsed.rulesButtonUrl || currentEvent.rulesButton?.url || "/reglas").trim();
+                    const lower = raw.toLowerCase();
+                    if (
+                      lower === "#reglas" ||
+                      lower === "#/reglas" ||
+                      lower === "#reglamento" ||
+                      lower === "#/reglamento" ||
+                      lower === "#eventos/reglas" ||
+                      lower === "#/eventos/reglas" ||
+                      lower === "#reglas-torneo" ||
+                      lower === "#/reglas-torneo"
+                    ) {
+                      return "/reglas";
+                    }
+                    return raw;
+                  })(),
                 },
                 infoItems: Array.isArray(parsed.infoItems) && parsed.infoItems.length > 0 ? parsed.infoItems : currentEvent.infoItems,
                 processPhases: Array.isArray(parsed.processPhases) && parsed.processPhases.length > 0 ? parsed.processPhases : currentEvent.processPhases,
@@ -230,7 +246,7 @@ export function EventsEditor() {
         registerButtonText: currentEvent.registerButton?.text || "Inscribirse",
         registerButtonUrl: currentEvent.registerButton?.url || "#inscripcion",
         rulesButtonText: currentEvent.rulesButton?.text || "Ver reglas",
-        rulesButtonUrl: currentEvent.rulesButton?.url || "#/reglas",
+        rulesButtonUrl: currentEvent.rulesButton?.url || "/reglas",
         infoItems: currentEvent.infoItems,
         processPhases: currentEvent.processPhases,
       };

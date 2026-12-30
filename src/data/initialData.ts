@@ -211,7 +211,7 @@ export const INITIAL_EVENTS: EventItem[] = [
     },
     rulesButton: {
       text: "Ver reglas",
-      url: "#reglas",
+      url: "/reglas",
     },
     infoItems: [
       { id: "info-1", icon: "Radio", label: "Estado", value: "Inscripciones abiertas" },
