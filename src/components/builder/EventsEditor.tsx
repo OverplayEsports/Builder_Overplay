@@ -234,6 +234,14 @@ export function EventsEditor() {
     if (!currentEvent) return;
     setIsSavingEventDetails(true);
     try {
+      let bannerImageUrl = currentEvent.bannerImage;
+      // Si el banner quedó guardado como base64 en Supabase, optimizarlo y subirlo a R2 automáticamente
+      if (bannerImageUrl && bannerImageUrl.startsWith("data:")) {
+        const bannerFile = dataURLtoFile(bannerImageUrl, "event-banner.png");
+        bannerImageUrl = await uploadToR2ViaEdge(bannerFile, "events");
+        updateEvent(currentEvent.id, { bannerImage: bannerImageUrl });
+      }
+
       const payload = {
         id: currentEvent.id,
         statusBadge: currentEvent.statusBadge,
@@ -241,7 +249,7 @@ export function EventsEditor() {
         titleMain: currentEvent.titleMain,
         edition: currentEvent.edition,
         description: currentEvent.description,
-        bannerImage: currentEvent.bannerImage,
+        bannerImage: bannerImageUrl,
         chips: currentEvent.chips,
         registerButtonText: currentEvent.registerButton?.text || "Inscribirse",
         registerButtonUrl: currentEvent.registerButton?.url || "#inscripcion",
@@ -285,9 +293,9 @@ export function EventsEditor() {
     return new File([u8arr], filename, { type: mime });
   };
 
-  // Subida segura de imagen oficial del reglamento a Cloudflare R2 vía Edge Function
+  // Subida segura de imagen oficial del reglamento a Cloudflare R2 vía Edge Function (sin recomprimir para descarga nítida)
   const uploadRulesImageToR2 = async (file: File): Promise<string> => {
-    return uploadToR2ViaEdge(file, "events");
+    return uploadToR2ViaEdge(file, "events", { skipOptimize: true });
   };
 
   const syncRulesToSupabase = async (updatedRules: any) => {
@@ -368,15 +376,21 @@ export function EventsEditor() {
     );
   }
 
-  const handleBannerUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string;
-      updateEvent(currentEvent.id, { bannerImage: dataUrl });
-    };
-    reader.readAsDataURL(file);
+    setIsSavingEventDetails(true);
+    try {
+      // Sube el banner optimizado (WebP) a Cloudflare R2 en lugar de guardarlo como base64 en Supabase
+      const bannerUrl = await uploadToR2ViaEdge(file, "events");
+      updateEvent(currentEvent.id, { bannerImage: bannerUrl });
+    } catch (err: any) {
+      console.error("Error al subir banner del evento a R2:", err);
+      alert(`Error al subir el banner a Cloudflare R2: ${err?.message || "Verifica tu conexión."}`);
+    } finally {
+      setIsSavingEventDetails(false);
+      if (e.target) e.target.value = "";
+    }
   };
 
   const handleSaveInfoCard = () => {
